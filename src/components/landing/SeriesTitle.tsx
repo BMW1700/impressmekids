@@ -18,7 +18,7 @@ export const SeriesTitle = ({ light = false, className = "" }: SeriesTitleProps)
           : "bg-gradient-to-r from-[hsl(48_100%_78%)] via-[hsl(48_100%_62%)] to-[hsl(30_100%_60%)] bg-clip-text text-transparent"
       }`}
     >
-      Sir Bookears
+      Benny Bookears
       <sup className="ml-1 align-super text-[0.4em] tracking-normal">™</sup>
     </h2>
     <p

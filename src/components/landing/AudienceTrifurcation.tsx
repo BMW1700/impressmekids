@@ -18,9 +18,9 @@ const DOORS: Door[] = [
   {
     to: "/for-families",
     eyebrow: "For Families & Daycares",
-    title: "Meet Sir Bookears.",
+    title: "Meet Benny Bookears.",
     body: "Read-along adventures for ages 2–5. Built for parents and daycare centers.",
-    cta: "Explore Sir Bookears",
+    cta: "Explore Benny Bookears",
     Icon: Heart,
     accent: "48 100% 60%",
   },

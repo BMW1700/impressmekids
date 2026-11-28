@@ -886,6 +886,7 @@ const AuraPractice = () => {
             setRpgView('level_select');
           }}
           onBack={() => {
+            if ((gameTheme as string) === 'prek') { navigate('/'); return; }
             setIsRpgMode(false);
             setRpgView('world_map');
             setSelectedWorld(null);

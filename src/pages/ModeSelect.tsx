@@ -114,16 +114,16 @@ const ModeSelect = () => {
       }`}
     >
       <Helmet>
-        <title>YubiLearn — Reading adventures with Sir Bookears. K–12 literacy that feels like a game.</title>
+        <title>YubiLearn — Reading adventures with Benny Bookears. K–12 literacy that feels like a game.</title>
         <meta
           name="description"
-          content="Meet Sir Bookears — read-along adventures for ages 2–5. Plus an AI-powered K–12 literacy RPG. FERPA, COPPA & SOC 2 aligned."
+          content="Meet Benny Bookears — read-along adventures for ages 2–5. Plus an AI-powered K–12 literacy RPG. FERPA, COPPA & SOC 2 aligned."
         />
         <link rel="canonical" href="https://yubilearn.com/" />
-        <meta property="og:title" content="YubiLearn — Reading adventures with Sir Bookears" />
+        <meta property="og:title" content="YubiLearn — Reading adventures with Benny Bookears" />
         <meta
           property="og:description"
-          content="Meet Sir Bookears. Read-along adventures for ages 2–5. Plus an AI-powered K–12 literacy RPG."
+          content="Meet Benny Bookears. Read-along adventures for ages 2–5. Plus an AI-powered K–12 literacy RPG."
         />
         <meta property="og:url" content="https://yubilearn.com/" />
         <meta property="og:type" content="website" />
@@ -212,7 +212,7 @@ const ModeSelect = () => {
 
       <main className="flex-1">
 
-        {/* ── Weighted split: Sir Bookears vs K–12 RPG. Hover expands the active side and blurs the other. ── */}
+        {/* ── Weighted split: Benny Bookears vs K–12 RPG. Hover expands the active side and blurs the other. ── */}
         <section className="relative isolate overflow-hidden">
           <div
             aria-hidden

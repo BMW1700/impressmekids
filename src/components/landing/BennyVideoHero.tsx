@@ -4,7 +4,7 @@ import autoplayAsset from "@/assets/yubi-hero-autoplay.mp4.asset.json";
 import posterAsset from "@/assets/yubi-hero-v2-poster.jpg.asset.json";
 
 /**
- * Cinematic video stage for Sir Bookears.
+ * Cinematic video stage for Benny Bookears.
  * - Lightweight muted video starts on load without browser media controls
  * - Falls back to a static poster if playback is unavailable
  * - Always letterboxed inside a 16:9 frame with a gold radial glow
@@ -74,7 +74,7 @@ export const BennyVideoHero = () => {
         {showPoster ? (
           <img
             src={posterAsset.url}
-            alt="Sir Bookears reading in a flower-filled meadow"
+            alt="Benny Bookears reading in a flower-filled meadow"
             fetchPriority="high"
             decoding="async"
             className="h-full w-full object-contain"
@@ -91,7 +91,7 @@ export const BennyVideoHero = () => {
             disablePictureInPicture
             controlsList="nodownload nofullscreen noremoteplayback"
             poster={posterAsset.url}
-            aria-label="Sir Bookears reading in a flower-filled meadow"
+            aria-label="Benny Bookears reading in a flower-filled meadow"
             onLoadedMetadata={startPlayback}
             onCanPlay={startPlayback}
             onPause={startPlayback}

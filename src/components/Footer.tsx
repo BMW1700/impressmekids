@@ -42,7 +42,7 @@ export const Footer = () => {
           <div className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} YubiLearn. {t('footer.copyright').replace('© {year} YubiLearn. ', '')}
             <span className="block text-xs">
-              Sir Bookears™ is a trademark of YubiLearn. All rights reserved.
+              Benny Bookears™ is a trademark of YubiLearn. All rights reserved.
             </span>
           </div>
           <div className="flex items-center gap-4 text-sm">

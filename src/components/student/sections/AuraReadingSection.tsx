@@ -502,7 +502,7 @@ export const AuraReadingSection = () => {
             setSelectedWorld(world);
             setRpgView('level_select');
           }}
-          onBack={() => setIsRpgMode(false)}
+          onBack={() => { if ((gameTheme as string) === 'prek') { navigate('/'); return; } setIsRpgMode(false); }}
           totalBooksRescued={campaignProgress?.books_rescued || 0}
           gradeMode={currentGradeMode}
           currentTheme={gameTheme}
