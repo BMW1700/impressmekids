@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Loader2, ShieldCheck, ArrowRight, Sparkles, Swords } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ShieldCheck, ArrowRight, Sparkles, Swords } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,9 +22,7 @@ type HoverSide = "benny" | "rpg" | null;
 
 const ModeSelect = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const skipRedirect = (location.state as any)?.skipRedirect === true;
-  const { user, session, profile, isLoading, isProfileLoading, signOut } = useAuth();
+  const { user, session, isLoading, signOut } = useAuth();
   const { isSuperAdmin } = useIsSuperAdmin();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === "light";
@@ -52,46 +50,6 @@ const ModeSelect = () => {
       if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (skipRedirect) return;
-    if (isLoading) return;
-    if (!user) return;
-    if (isProfileLoading || !profile) return;
-
-    const userRole = profile.role;
-
-    if (userRole === 'game_player') {
-      navigate('/game/dashboard', { replace: true });
-      return;
-    }
-
-    const hasDistrict = !!profile.district_id;
-    const isVerified = profile.is_verified !== false;
-
-    const schoolRoles = ['teacher', 'student', 'parent', 'admin', 'district_admin'];
-    if (userRole && schoolRoles.includes(userRole) && hasDistrict && isVerified) {
-      const dashboardMap: Record<string, string> = {
-        teacher: '/teacher/dashboard',
-        parent: '/parent/dashboard',
-        district_admin: '/district/dashboard',
-        admin: '/admin/dashboard',
-        student: '/student/dashboard',
-      };
-      navigate(dashboardMap[userRole] || '/student/dashboard', { replace: true });
-    }
-  }, [skipRedirect, isLoading, isProfileLoading, user, profile, navigate]);
-
-  const showSpinner = !skipRedirect && !!user && (isProfileLoading || !profile);
-
-  if (showSpinner) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <div className="mt-4 text-sm text-muted-foreground">Loading…</div>
-      </div>
-    );
-  }
 
   const bennyActive = hover === "benny";
   const rpgActive = hover === "rpg";

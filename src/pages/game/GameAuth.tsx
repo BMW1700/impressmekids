@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toSyntheticEmail } from "@/lib/studentIdAuth";
 import { redeemClassJoinCode, peekClassJoinCode, type PeekResult } from "@/lib/classJoinCode";
 import { checkStudentIdSigninRate, recordStudentIdSigninSuccess } from "@/lib/studentIdRateLimit";
+import { navigateAfterSignIn } from "@/lib/postLoginNavigation";
 
 type LoginMode = "email" | "studentId";
 
@@ -204,12 +205,12 @@ const GameAuth = () => {
   // If a session exists but the user has no profile row yet (typical on the
   // first OAuth sign-in — Supabase creates auth.users but the app has no
   // handle_new_user trigger, so the profile row must be created here), create
-  // a minimal profile + game_player role, then continue to the dashboard.
+  // a minimal profile + game_player role, then continue to the homepage.
   // Without this, brand-new Google users land back on /auth with no error.
   useEffect(() => {
     if (!session?.user) return;
     if (profile) {
-      navigate('/game/dashboard', { replace: true });
+      navigateAfterSignIn(navigate);
       return;
     }
     let cancelled = false;
@@ -244,7 +245,7 @@ const GameAuth = () => {
       } catch (err) {
         console.error('[GameAuth] auto-provision profile failed:', err);
       } finally {
-        if (!cancelled) navigate('/game/dashboard', { replace: true });
+        if (!cancelled) navigateAfterSignIn(navigate);
       }
     })();
     return () => {
@@ -410,7 +411,7 @@ const GameAuth = () => {
         });
       }
 
-      navigate('/game/dashboard', { replace: true });
+      navigateAfterSignIn(navigate);
     } catch (error: any) {
       toast({ title: "Sign up failed", description: error.message, variant: "destructive" });
     } finally {
@@ -452,7 +453,7 @@ const GameAuth = () => {
         return;
       }
 
-      navigate('/game/dashboard', { replace: true });
+      navigateAfterSignIn(navigate);
     } catch (error: any) {
       toast({ title: "Login failed", description: error.message, variant: "destructive" });
     } finally {

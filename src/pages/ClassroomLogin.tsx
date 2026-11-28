@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { classroomLogin } from "@/lib/classroomLogin";
 import { Loader2, School } from "lucide-react";
+import { navigateAfterSignIn } from "@/lib/postLoginNavigation";
 
 /**
  * Classroom sign-in for K-5 devices: class code + username + 6-digit PIN.
@@ -38,7 +39,7 @@ const ClassroomLogin = () => {
     }
 
     toast({ title: "Welcome back!", description: "Let's read." });
-    navigate("/student/dashboard");
+    navigateAfterSignIn(navigate);
   };
 
   return (

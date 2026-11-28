@@ -29,6 +29,7 @@ import { useQuery } from "@tanstack/react-query";
 import logo from "@/assets/logo.png";
 import { AuthResetButton } from "@/components/auth/AuthResetButton";
 import { AuthDiagnostics } from "@/components/auth/AuthDiagnostics";
+import { navigateAfterSignIn } from "@/lib/postLoginNavigation";
 
 const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -116,20 +117,8 @@ const Auth = () => {
     },
   });
 
-  const redirectToDashboard = (userRole: string) => {
-    if (userRole === 'super_admin') {
-      navigate('/super-admin');
-    } else if (userRole === 'district_manager') {
-      navigate('/district-manager/dashboard');
-    } else if (userRole === 'teacher') {
-      navigate('/teacher/dashboard');
-    } else if (userRole === 'parent') {
-      navigate('/parent/dashboard');
-    } else if (userRole === 'admin') {
-      navigate('/admin/dashboard');
-    } else {
-      navigate('/student/dashboard');
-    }
+  const redirectToDashboard = (_userRole: string) => {
+    navigateAfterSignIn(navigate);
   };
 
   // Super admin role lives in user_roles only; check it explicitly so it
@@ -196,6 +185,7 @@ const Auth = () => {
         description: "Successfully signed in with Clever",
       });
       clearCleverParams();
+      navigateAfterSignIn(navigate);
       return;
     }
 
@@ -239,9 +229,9 @@ const Auth = () => {
           }
         }
 
-        // Super admin always routes to the super admin CMS.
+        // Super admins also land on the homepage; CMS access remains available there.
         if (await isSuperAdminUser(session.user.id)) {
-          navigate('/super-admin');
+          navigateAfterSignIn(navigate);
           return;
         }
 
