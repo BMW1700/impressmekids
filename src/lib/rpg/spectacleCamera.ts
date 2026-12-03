@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { getPresentationMode, presentationMotionScale } from './presentationPreference';
 import { prefersReducedMotion } from '@/lib/rpgGameFeel';
 
 export interface CameraState {
@@ -30,12 +31,13 @@ let settleTimer: ReturnType<typeof setTimeout> | null = null;
 function push(state: CameraState, holdMs: number) {
   // Reduced motion keeps the beat but halves the travel — no nausea, no
   // loss of the "something big is happening" cue.
-  const damp = prefersReducedMotion() ? 0.35 : 1;
+  const mode = getPresentationMode();
+  const damp = presentationMotionScale(mode, prefersReducedMotion());
   current = {
     scale: 1 + (state.scale - 1) * damp,
     x: state.x * damp,
     y: state.y * damp,
-    duration: state.duration,
+    duration: mode === 'classroom' ? Math.min(state.duration, 0.18) : state.duration,
   };
   listeners.forEach((fn) => fn(current));
 
@@ -43,7 +45,7 @@ function push(state: CameraState, holdMs: number) {
   settleTimer = setTimeout(() => {
     current = NEUTRAL;
     listeners.forEach((fn) => fn(current));
-  }, holdMs);
+  }, mode === 'classroom' ? Math.min(holdMs, 180) : holdMs);
 }
 
 /** Slow lean toward the attacker while the strike charges. */

@@ -1,5 +1,16 @@
 # Mobile media update
 
+# RPG educator demo
+
+- [x] Stabilize Reading Journey tab switching and scrolling.
+- [x] Add individual, mode-scoped sound progress without exposing class data.
+- [x] Align summary statistics and distinguish timed assessments from game practice.
+- [x] Add calmer classroom effects with optional full effects.
+- [x] Verify populated signed-in report and battle effect-mode controls; document audit and testing limits.
+- [ ] Verify spoken power-up effects and microphone accuracy on school iPads — blocked: physical devices and readers unavailable.
+- [ ] Exercise teacher and parent report entry points as those roles — blocked: appropriate account sessions unavailable.
+
+
 - [x] Convert imported media addresses for the bundled iOS app.
 - [x] Resolve database-supplied hosted media paths for native playback.
 - [x] Verify URL rules, native pointer transformation, HTTP media delivery, and website sign-in button visibility (four tests passed; preview build OK).

@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { getPresentationMode } from '@/lib/rpg/presentationPreference';
+import { prefersReducedMotion } from '@/lib/rpgGameFeel';
 
 interface RPGDataBurstEffectProps {
   isActive: boolean;
@@ -53,6 +55,12 @@ export const RPGDataBurstEffect = ({ isActive, onComplete }: RPGDataBurstEffectP
   }, [isActive, onComplete]);
 
   if (!isActive) return null;
+  // Preserve the completion timer even when the visuals are suppressed.
+  if (prefersReducedMotion() || getPresentationMode() === 'off') return null;
+  if (getPresentationMode() === 'classroom') return (
+    <motion.div aria-hidden className="absolute left-1/4 top-1/2 pointer-events-none z-50 text-primary font-mono text-sm"
+      initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 0.3 }}>01</motion.div>
+  );
 
   return (
     <AnimatePresence>

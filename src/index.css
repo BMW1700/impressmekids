@@ -1151,3 +1151,29 @@ All colors MUST be HSL.
 .prek-tile-badge.static { position: static; height: 1.1rem; width: 1.1rem; border-width: 1px; }
 .prek-tile-badge--passed { background: hsl(var(--prek-pass-to)); }
 .prek-tile-badge--retry { background: hsl(var(--prek-retry-to)); }
+
+/* Individual reading reports: stable, high-contrast classroom presentation. */
+:root {
+  --journey-chart-line: hsl(165 65% 32%);
+  --journey-chart-muted: hsl(270 20% 45%);
+  --sound-mastered-bg: 150 45% 92%;
+  --sound-mastered-fg: 150 60% 22%;
+  --sound-practicing-bg: 45 85% 90%;
+  --sound-practicing-fg: 40 75% 24%;
+  --sound-needs-help-bg: 0 65% 94%;
+  --sound-needs-help-fg: 0 65% 32%;
+}
+.dark {
+  --journey-chart-line: hsl(165 65% 65%);
+  --journey-chart-muted: hsl(270 20% 72%);
+  --sound-mastered-bg: 150 35% 18%;
+  --sound-mastered-fg: 150 60% 80%;
+  --sound-practicing-bg: 45 45% 18%;
+  --sound-practicing-fg: 45 85% 80%;
+  --sound-needs-help-bg: 0 40% 20%;
+  --sound-needs-help-fg: 0 65% 85%;
+}
+.sound-mastered { background: hsl(var(--sound-mastered-bg)); color: hsl(var(--sound-mastered-fg)); }
+.sound-practicing { background: hsl(var(--sound-practicing-bg)); color: hsl(var(--sound-practicing-fg)); }
+.sound-needs-help { background: hsl(var(--sound-needs-help-bg)); color: hsl(var(--sound-needs-help-fg)); }
+.reading-journey-dialog { animation: none !important; }

@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { getPresentationMode } from '@/lib/rpg/presentationPreference';
+import { prefersReducedMotion } from '@/lib/rpgGameFeel';
 
 export type SpellEffectType = 'fire' | 'ice' | 'lightning' | 'slash' | 'nature' | 'heal' | 'wind' | 'data_burst' | null;
 
@@ -43,6 +45,12 @@ export const RPGSpellEffects = ({ spellType, isActive, onComplete }: RPGSpellEff
   }, [isActive, spellType, onComplete]);
 
   if (!isActive || !spellType) return null;
+  // Keep the completion timer above running; presentation never gates damage.
+  if (prefersReducedMotion() || getPresentationMode() === 'off') return null;
+  if (getPresentationMode() === 'classroom') return (
+    <motion.div aria-hidden className="absolute left-1/4 top-1/2 pointer-events-none z-50 border-t-2 border-primary w-16"
+      initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 0.3 }} />
+  );
 
   return (
     <AnimatePresence>

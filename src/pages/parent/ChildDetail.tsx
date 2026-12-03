@@ -1,3 +1,4 @@
+import { ReadingJourneyLauncher } from '@/components/aura/ReadingJourneyLauncher';
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -339,6 +340,7 @@ const ChildDetail = () => {
           </TabsContent>
 
           <TabsContent value="aura">
+            {auraConsent && studentId && <div className="mb-4"><ReadingJourneyLauncher studentId={studentId} studentName={childData?.full_name || 'Your child'} /></div>}
             {!auraConsent ? (
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-12">

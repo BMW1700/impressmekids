@@ -1,5 +1,9 @@
 # Project architecture rules
 
+- Reading Journey summaries and dialogs share `useReadingJourney`; only positive-duration screening sessions supply screening WCPM, because video and combat duration is not assessment time.
+- Individual sound reports aggregate mode-scoped authorized reading observations, not unscoped skill vectors; parent entry points retain the existing recording-consent gate.
+- RPG presentation intensity lives in the shared presentation preference; camera and spectacle buses honor it without changing combat or speech timing.
+
 - Use the shared post-login navigation helper for successful sign-ins and keep the homepage free of automatic role redirects, so users choose their next mode themselves.
 
 - Build iOS with Vite's `native` mode: hosted Lovable asset pointers must resolve over the production HTTPS origin instead of the bundled app origin, while website builds retain same-origin paths.

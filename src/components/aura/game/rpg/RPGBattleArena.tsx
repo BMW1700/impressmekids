@@ -96,6 +96,7 @@ import { VerbAnimationLayer } from "@/components/aura/game/effects/VerbAnimation
 import { awardQuestProgress } from "@/hooks/useDailyQuests";
 import {
   getImpactProfile,
+  prefersReducedMotion,
   intensityForDamage,
   hapticForIntensity,
   haptic,
@@ -111,8 +112,9 @@ import {
 // only: it draws on top of the arena and never touches damage or speech.
 import { RPGSpectacleCanvas } from "./v2/RPGSpectacleCanvas";
 import { RPGBossSpectacle } from "./v2/RPGBossSpectacle";
+import { getPresentationMode, setPresentationMode, nextPresentationMode, shouldShowWordCue } from '@/lib/rpg/presentationPreference';
 import { setSpectacleAudioEnabled } from "@/lib/rpg/spectacleAudio";
-import { emitSpectacle, setSpectacleEnabled, getSpectaclePreference } from "@/lib/rpg/spectacleEngine";
+import { emitSpectacle, setSpectacleEnabled } from "@/lib/rpg/spectacleEngine";
 import { ARENA_ANCHORS, ELEMENT_HUES, playAttack, playEnemyAttack, playBossTransform, playFinalBlow, playBossMechanic, hexToHslTriplet } from "@/lib/rpg/attackChoreography";
 import { cameraPunch, cameraReset, cameraBossDrift, useSpectacleCamera } from "@/lib/rpg/spectacleCamera";
 import { bumpProgress } from "@/lib/rpg/rpgUnlocks";
@@ -601,6 +603,7 @@ export const RPGBattleArena = ({
   const countedWordIndicesRef = useRef<Set<number>>(new Set());
 
   // Verb animation trigger — fires when student correctly reads a known verb.
+  const shownWordCues = useRef(new Set<string>());
   const [triggerVerb, setTriggerVerb] = useState<VerbTrigger>(null);
   const verb = useVerbAnimation(triggerVerb);
   const verbEmoji = verb?.descriptor.kind === 'emoji' ? verb : null;
@@ -747,7 +750,8 @@ export const RPGBattleArena = ({
   const [showUltReadyBanner, setShowUltReadyBanner] = useState(false);
 
   // Extra-effects preference (persisted; also honours OS reduced-motion).
-  const [effectsEnabled, setEffectsEnabled] = useState(() => getSpectaclePreference());
+  const [presentationMode, setPresentationModeState] = useState(() => getPresentationMode());
+  const effectsEnabled = presentationMode !== 'off';
   useEffect(() => {
     setSpectacleEnabled(effectsEnabled);
   }, [effectsEnabled]);
@@ -2355,7 +2359,9 @@ export const RPGBattleArena = ({
 
     if (correct) {
       // Trigger verb animation if word matches a known verb (no-op otherwise).
-      setTriggerVerb({ word: spokenWord || word, nonce: Date.now() });
+      if (shouldShowWordCue(word, shownWordCues.current)) {
+        setTriggerVerb({ word, nonce: Date.now() });
+      }
       const newStreak = streakRef.current + 1;
       streakRef.current = newStreak;
       setStreak(newStreak);
@@ -3206,7 +3212,9 @@ export const RPGBattleArena = ({
   // GAME FEEL: the live impact profile drives shake amplitude, rotation and
   // camera punch. `impactNonce` re-keys the animation so back-to-back hits
   // restart the shake instead of swallowing it.
-  const impactProfile = getImpactProfile(impactIntensity);
+  const baseImpactProfile = getImpactProfile(impactIntensity);
+  const fullEffects = presentationMode === 'full' && !prefersReducedMotion();
+  const impactProfile = fullEffects ? baseImpactProfile : { ...baseImpactProfile, shakeX: [0, 0, 0], shakeRotate: [0, 0, 0], shakeDuration: 0.18, zoom: presentationMode === 'classroom' && !prefersReducedMotion() ? 1.005 : 1, flashOpacity: 0, hitStopMs: 0 };
   const heat = streakHeat(streak);
   const ultReady = ultCharge >= ULTIMATE_MAX;
 
@@ -3229,10 +3237,10 @@ export const RPGBattleArena = ({
       style={{
         // Hit-stop: freeze VISUALS only for a few frames on contact. Speech
         // recognition, timers and game logic are untouched by this.
-        animationPlayState: hitStop ? 'paused' : 'running',
+        animationPlayState: hitStop && fullEffects ? 'paused' : 'running',
         // A crit drains the colour out of everything except the damage number,
         // so the number is the only thing left to look at.
-        filter: hitStop
+        filter: hitStop && fullEffects
           ? (impactIntensity === 'crit' || impactIntensity === 'ultimate' || impactIntensity === 'break')
             ? 'saturate(0.2) contrast(1.35)'
             : 'contrast(1.12) saturate(1.15)'
@@ -3250,14 +3258,14 @@ export const RPGBattleArena = ({
       {/* SPECTACLE ENGINE — pooled canvas particles, beams and shockwaves.
           Sits above the arena art, below the reading UI, and never takes
           pointer events. Disables itself under reduced motion. */}
-      <RPGSpectacleCanvas zIndex={57} />
+      <RPGSpectacleCanvas key={presentationMode} zIndex={57} />
       {/* Boss entrance title card + per-phase mechanic banner (boss enemies only). */}
       <RPGBossSpectacle enemy={enemy as any} currentHp={enemyHp} maxHp={enemy.maxHp} />
 
       {/* Impact flash — one-frame blowout on contact (suppressed under reduced motion) */}
 
       <AnimatePresence>
-        {impactFlash > 0 && (
+        {fullEffects && impactFlash > 0 && (
           <motion.div
             key={impactNonce}
             className="pointer-events-none absolute inset-0 z-[60] bg-primary-foreground"
@@ -3270,7 +3278,7 @@ export const RPGBattleArena = ({
       </AnimatePresence>
 
       {/* Streak heat — the whole screen takes on the streak's temperature */}
-      {heat.tier > 0 && (
+      {fullEffects && heat.tier > 0 && (
         <motion.div
           className="pointer-events-none absolute inset-0 z-[55]"
           animate={{ opacity: [0.25, 0.5, 0.25] }}
@@ -3882,10 +3890,15 @@ export const RPGBattleArena = ({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setEffectsEnabled((v) => !v)}
+              onClick={() => {
+                const next = nextPresentationMode(presentationMode);
+                setPresentationMode(next);
+                setPresentationModeState(next);
+                cameraReset();
+              }}
               aria-pressed={effectsEnabled}
-              aria-label={effectsEnabled ? 'Turn extra effects off' : 'Turn extra effects on'}
-              title={effectsEnabled ? 'Extra effects: on' : 'Extra effects: off'}
+              aria-label={`Effects: ${presentationMode}. Switch to ${nextPresentationMode(presentationMode)}`}
+              title={`Effects: ${presentationMode}. Switch to ${nextPresentationMode(presentationMode)}`}
               className="text-white/70 hover:text-white hover:bg-white/10 p-2"
             >
               {effectsEnabled ? (
@@ -3939,7 +3952,8 @@ export const RPGBattleArena = ({
                   usePremiumSprites={true}
                 />
                 <VerbAnimationLayer
-                  descriptor={verbEmoji?.descriptor.kind === 'emoji' ? verbEmoji.descriptor : null}
+                  calm={presentationMode !== 'full'}
+                  descriptor={presentationMode === 'full' && verbEmoji?.descriptor.kind === 'emoji' ? verbEmoji.descriptor : null}
                   id={verbEmoji?.id ?? null}
                   anchor={{ x: 60, y: 75 }}
                 />
@@ -4090,6 +4104,7 @@ export const RPGBattleArena = ({
 
                    {/* Center: Voice Reading - Fixed height to prevent layout shifts */}
                     <div className="relative min-h-[120px] md:min-h-[200px] space-y-4 overflow-hidden order-1 md:order-none">
+                    {presentationMode === 'classroom' && verbEmoji?.descriptor.kind === 'emoji' && <p className="text-center text-sm text-primary-foreground" role="status">{triggerVerb?.word} <span aria-hidden>{verbEmoji.descriptor.emoji}</span></p>}
                     {currentCommand === 'read' && currentWordBatch.length > 0 && (
                       <>
                         {/* Elara charge indicator */}

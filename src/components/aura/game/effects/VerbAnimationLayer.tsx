@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { CompoundVerbDescriptor, EmojiPropDescriptor } from "@/lib/verbAnimations";
 
 interface VerbAnimationLayerProps {
+  calm?: boolean;
   /** Single emoji descriptor (legacy, for grades 6–12 battle mode). */
   descriptor?: EmojiPropDescriptor | null;
   /** Compound descriptor with multiple props + label (Pre-K signature scenes). */
@@ -17,7 +18,7 @@ type ActiveScene =
   | { kind: "single"; id: number; d: EmojiPropDescriptor }
   | { kind: "compound"; id: number; d: CompoundVerbDescriptor };
 
-export const VerbAnimationLayer = ({ descriptor, compound, id, anchor }: VerbAnimationLayerProps) => {
+export const VerbAnimationLayer = ({ descriptor, compound, id, anchor, calm = false }: VerbAnimationLayerProps) => {
   const [active, setActive] = useState<ActiveScene | null>(null);
 
   useEffect(() => {
@@ -40,28 +41,28 @@ export const VerbAnimationLayer = ({ descriptor, compound, id, anchor }: VerbAni
         {active?.kind === "single" && (
           <motion.span
             key={`s-${active.id}`}
-            className="absolute text-3xl select-none"
+            className={calm ? "absolute text-xl select-none" : "absolute text-3xl select-none"}
             style={{ left: anchor.x, top: anchor.y, willChange: "transform, opacity" }}
             initial={{
-              x: active.d.from.x,
-              y: active.d.from.y,
-              scale: active.d.startScale ?? 0.6,
+              x: calm ? 0 : active.d.from.x,
+              y: calm ? 0 : active.d.from.y,
+              scale: calm ? 1 : active.d.startScale ?? 0.6,
               opacity: 0,
               rotate: 0,
             }}
             animate={{
-              x: active.d.to.x,
-              y: active.d.to.y,
-              scale: active.d.endScale ?? 1,
+              x: calm ? 0 : active.d.to.x,
+              y: calm ? 0 : active.d.to.y,
+              scale: calm ? 1 : active.d.endScale ?? 1,
               opacity: [0, 1, 1, 0],
-              rotate: active.d.rotate ?? 0,
+              rotate: calm ? 0 : active.d.rotate ?? 0,
             }}
             exit={{ opacity: 0 }}
             transition={{
-              duration: active.d.duration ?? 1.1,
+              duration: calm ? 0.8 : active.d.duration ?? 1.1,
               delay: active.d.delay ?? 0,
               ease: "easeOut",
-              opacity: { times: [0, 0.15, 0.75, 1], duration: active.d.duration ?? 1.1 },
+              opacity: { times: [0, 0.15, 0.75, 1], duration: calm ? 0.8 : active.d.duration ?? 1.1 },
             }}
             aria-hidden
           >

@@ -17,6 +17,7 @@
  * never need to know pixel sizes or handle resize.
  */
 
+import { getPresentationMode } from './presentationPreference';
 import { prefersReducedMotion } from '@/lib/rpgGameFeel';
 
 /* ------------------------------------------------------------------ */
@@ -57,10 +58,13 @@ const listeners = new Set<Listener>();
 
 /** Push a cue to whichever canvas is currently mounted. */
 export function emitSpectacle(cue: SpectacleCue) {
-  if (!spectacleEnabled) return;
+  if (!isSpectacleEnabled()) return;
+  const classroom = getPresentationMode() === 'classroom';
+  if (classroom && ['screenFlash', 'disintegrate', 'debris', 'shockwave'].includes(cue.type)) return;
+  const displayedCue = classroom ? { ...cue, power: Math.min(cue.power ?? 0.3, 0.25), durationMs: Math.min(cue.durationMs ?? 400, 400) } : cue;
   listeners.forEach((fn) => {
     try {
-      fn(cue);
+      fn(displayedCue);
     } catch {
       /* a broken listener must never break the battle loop */
     }
@@ -111,7 +115,7 @@ export function getSpectaclePreference() {
 }
 
 export function isSpectacleEnabled() {
-  return spectacleEnabled && !prefersReducedMotion();
+  return spectacleEnabled && getPresentationMode() !== 'off' && !prefersReducedMotion();
 }
 
 

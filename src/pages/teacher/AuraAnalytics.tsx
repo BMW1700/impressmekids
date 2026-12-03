@@ -1,3 +1,4 @@
+import { ReadingJourneyLauncher } from '@/components/aura/ReadingJourneyLauncher';
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
@@ -365,6 +366,13 @@ const AuraAnalytics = () => {
                 </TabsContent>
 
                 <TabsContent value="phonemes" className="space-y-6">
+                  <section className="space-y-3">
+                    <h3 className="font-semibold">Individual Reading Journeys</h3>
+                    {students?.map(student => <div key={student.student_id} className="flex flex-wrap justify-between items-center gap-2 border-b py-2">
+                      <span>{student.profiles.full_name}</span>
+                      <ReadingJourneyLauncher studentId={student.student_id} studentName={student.profiles.full_name || 'Reader'} gradeMode={selectedGradeMode} />
+                    </div>)}
+                  </section>
                   <PhonemeHeatmap 
                     students={students || []}
                     skillVectors={skillVectors}
