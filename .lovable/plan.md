@@ -1,22 +1,42 @@
-# Fix the in-app items from Mom's video notes
+# RPG demo polish for the high school visit
 
-## What gets fixed here
-1. **#11 Kitchen items** — rename the world "kitchen item's" to "kitchen items".
-2. **#13 Helpers** — change the word card "policeman" to "police officer" (matching still case-insensitive, so the child saying "police officer" counts).
-3. **#17 Household objects** — fix the word card "towl" → "towel", and its line "its a towl" → "it's a towel". Bonus typo on the soap line: "was our hands" → "wash our hands".
-4. **#17 "Sir Bookears" in small letters** — the old name was replaced everywhere last round; re-check the page before that video in the browser and fix anything still showing it.
-5. **#21 Food Level 5 says "Big Sky Adventure"** — that's a leftover title from the old built-in story levels being shown on top of uploaded levels. Uploaded Benny levels will show their own title instead.
-6. **#15 Clothing duplicate** — hide (unpublish, not destroy) the duplicate "shirt, pants, socks" level so only the better one (#19) shows. Waiting on which one to hide.
+## 1. Fix "View Full Stats" breaking when you switch tabs (top priority)
+In your recording, clicking History then Quest makes the stats window go see-through and then vanish back to the world map. First step: reproduce it in the preview to confirm the cause, then fix it so:
+- Every tab (Overview, Sounds, History, Quest) switches instantly and stays open.
+- The window only closes with the X, the Escape key, or a tap outside it.
+- It scrolls properly on iPad and small laptops.
 
-## What has to go back to Google Flow (can't be fixed here)
-- Every "DELETE/REDO not cartoon Benny" video (#1–10, 21–24), bad ears, wrong animals, chair not a chair, cow duck feet, heart cut off, lion on wrong side.
-- #12 Clothing pointing / "hat" sounds like "hot", #14 needs pointing, #16 mouth not moving, #17 "sop" printed on the soap bar, #6 Benny says "grape" at the end.
-- #18 double "look at this" — you can trim it yourself with the crop handles in the level editor; I won't guess the timing blind.
+## 2. Put the phoneme heatmap in "My Reading Journey"
+- Add a "Sounds Heatmap" view for that one student inside the full stats window (in the Sounds tab), showing every sound as a green / yellow / red tile with simple labels: "Mastered", "Practicing", "Needs help".
+- Same view works for the student, their parent and their teacher (it only ever shows that one child, never class averages).
+- A friendly empty state when a student hasn't read enough yet.
 
-## Final deliverable
-Your mom's notes returned word-for-word, with ✔️ next to each item fixed in the app and a note on the ones that need Flow.
+## 3. Fix numbers a principal will notice
+Your screenshot shows a student with 155 stories read and 98–100% accuracy labeled "Pre-K Grade", "2 WCPM" and "Well Below Benchmark". That contradiction will raise eyebrows. I'll check the real reading data to find why words-per-minute comes out at 2–3, then fix the calculation (or hide WCPM until there is a valid timed reading), so the level and benchmark match how the student actually reads. The small card and the full window will show the same numbers (right now one says 98%, the other 100%).
+
+## 4. Calm the battle effects for a classroom audience
+- Keep the effects, but tone down the power-up zoom/slash: shorter, smaller zoom, no screen shake.
+- Word-meaning emojis: show one small emoji next to the word instead of a burst, and only on the first time a word appears in a battle.
+- Default the existing "effects" setting to a calmer "Classroom" level, with full effects still one tap away.
+
+## Honest audit (what educators will and won't like)
+What will impress them:
+- Kids read aloud to attack — reading is the game, not a reward after it. That's the core difference from most "learning games".
+- Real reading measures (accuracy, words read, sounds mastered) that parents and teachers can see.
+- Standards labels on worlds (CCSS) and a clear scope and sequence.
+
+What could hurt the pitch:
+- Contradictory stats (section 3) — the biggest risk; educators look at data first.
+- Too much on screen at once on the map: gold, XP, gems, hearts, streaks, "NEW!" badges, challenge mode, Classic/Agent switch. Teachers may read this as "a game with some reading". For the demo, lead with one student reading one battle, then show the Reading Journey + heatmap.
+- The zoom/slash and emoji bursts are fun for kids, but in a room of adults they can look busy. The calmer default (section 4) is the safer choice.
+- The mic is the make-or-break moment. In a loud gym or classroom, recognition can misfire. Demo in a quieter spot, use a headset if you can, and have a pre-played account ready.
+- Nothing has been tested on real school iPads with real kids yet; don't promise numbers we haven't measured.
+
+Suggested 5-minute demo order: homepage → student reads a battle → defeat a boss → My Reading Journey → Sounds heatmap → "this is what the teacher and parent see too".
 
 ## Technical details
-- Data edits via SQL on `prek_worlds.title`, `prek_level_words.word/success_line`; unpublish via `prek_levels.is_published=false`.
-- Code: in `RPGOneWordReader` / `yubiStoryCopy.ts`, prefer the DB level/world title for DB-backed Pre-K levels over `LEVEL_MISSION_TITLES` / `WORLD_DEFAULT[103].title`.
-- Verify in the browser: Food L5 title, Household L2 pre-video page, Helpers word card.
+- `FullReadingStatsModal.tsx`: AnimatePresence wraps the always-mounted backdrop and isn't gated on `isOpen`. Likely the issue, but confirm by reproducing first. Plan is to gate it on `isOpen`, move to the Radix Dialog, let only the backdrop close on click, and use `forceMount`-free TabsContent inside one scroll container.
+- Heatmap: add a single-student mode to `PhonemeHeatmap.tsx` (or a small `StudentPhonemeHeatmap`) that reads `student_skill_vectors` for `studentId`, with `hideClassAverage` forced on. RLS already scopes access for the student, parent and teacher; verify each role with a query before relying on it.
+- WCPM: query `reading_sessions` for the demo student to see what duration/word counts produce 2–3 WCPM; fix the aggregation in `readingJourneyLevel.ts` / panel stats, and make both views use one shared stats source.
+- Effects: change intensity values in the existing combat effects toggle; no logic changes to scoring or recognition.
+- Check with Playwright: open the modal, click every tab twice, confirm it stays open; heatmap renders for the demo account.
