@@ -6,7 +6,7 @@
 3. Household Objects 2: replace any leftover "Sir Bookears" on the page before the video with "Benny Bookears".
 4. Food Level 5: stop showing "Big Sky Adventure" — that name comes from a built-in fallback for level 5; use the level's own name ("Food with Benny") instead, everywhere a fallback name would show.
 5. Helpers: the word list already says "police officer"; check the on-screen word card and fix any remaining "policeman" text in the app. If it's baked into the video, it goes to the redo list.
-6. Clothing Level 1 duplicate: hide the weaker copy (note #15) so only the better one (#19) shows. Hidden, not deleted, so it can be restored.
+6. Clothing duplicate ("clothing 1" vs "clothing level 1"): left untouched for now; both stay visible until you say which to hide.
 7. Return the notes with a ✅ on each item fixed here and a "Google Flow" tag on items needing a new video.
 
 ## Needs Google Flow (not fixable here)
