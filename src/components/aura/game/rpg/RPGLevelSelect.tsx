@@ -307,7 +307,7 @@ export const RPGLevelSelect = ({
                   <h3 className="font-bold text-white mb-1 line-clamp-1">
                     {isTutorialLevel
                       ? 'Tutorial: Learn to Play!'
-                      : (level.story?.title || prekMissionTitle)}
+                      : (prekMissionTitle ?? level.story.title)}
                   </h3>
                   
                   {/* Story Info */}
