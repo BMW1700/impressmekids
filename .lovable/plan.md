@@ -1,24 +1,19 @@
-# Mom's video notes — in-app fixes
+# Audit follow-up: tighten the note fixes
 
-## What I can fix here
-1. Kitchen: rename world "kitchen item's" to "kitchen items".
-2. Household Objects 2: fix the word "towl" to "towel" (card text and what the kid is listened for).
-3. Household Objects 2: replace any leftover "Sir Bookears" on the page before the video with "Benny Bookears".
-4. Food Level 5: stop showing "Big Sky Adventure" — that name comes from a built-in fallback for level 5; use the level's own name ("Food with Benny") instead, everywhere a fallback name would show.
-5. Helpers: the word list already says "police officer"; check the on-screen word card and fix any remaining "policeman" text in the app. If it's baked into the video, it goes to the redo list.
-6. Clothing duplicate: only "clothing 1" (Level 22) is on the kids' map now; the other copy is already unpublished. No change needed.
-7. Return the notes with a ✅ on each item fixed here and a "Google Flow" tag on items needing a new video.
+## What the audit found
+- Kitchen rename and "towel" fix are saved correctly in the live data.
+- Same level map for every user: confirmed by the code — order comes from the published levels, not per user.
+- Problem 1: my change to the level-picker cards could swap the short mission names (e.g. "Space Picnic") for generic story names on older Benny worlds. Not needed for the "Big Sky" fix, so undo it.
+- Problem 2: two more typos in Household Objects 2 lines Benny says: "its a toothbrush" and "wash" spelled "was" ("we use soap and water to was our hands").
+- Not verified: no click-through in the app yet.
 
-Note: Mom's numbers don't match the current map order, so every fix is matched by level name, not number.
-
-## Needs Google Flow (not fixable here)
-Non-cartoon Benny redos (#1–10, 21–24), bad ears, "chair" not a chair, heart cut off, cow duck feet, lion pointing, Clothing #12 pointing/"hot", Foods #14 pointing, "sop" printed on the soap bar, Spanish-sounding audio, "grape" vs "grapes" spoken.
-
-## Possibly fixable in the editor (I'll check each)
-- #18 Weather: cut the first "look at this" by cropping the video start.
-- #16 Vehicles 2: crop the opening where Benny's mouth doesn't move.
+## Steps
+1. Undo the level-picker card title change; keep the in-level header fix that removes "Big Sky Adventure".
+2. Fix the two typos to "it's a toothbrush" and "...to wash our hands".
+3. Scan every published Benny level's words and lines for other obvious typos and list them for you before changing.
+4. Open the app: check Food Level 5 header, kitchen items name, Household Objects 2 cards, and that the 24-level map order matches your screenshot.
 
 ## Technical details
-- Data edits on `prek_worlds.title` and `prek_level_words.word` for the specific rows; hide duplicate via level `status`/visibility flag, no schema change.
-- `src/lib/yubiStoryCopy.ts` level-number title map ("Big Sky Adventure") — prefer DB title when present.
-- Crop edits use the existing timeline crop fields; verify in Playwright preview.
+- Revert `RPGLevelSelect.tsx` line 310 to `prekMissionTitle ?? level.story.title`.
+- Data update on `prek_level_words.success_line` for level 6c6c403b…
+- Playwright check of map and reader header.
