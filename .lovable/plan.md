@@ -6,8 +6,10 @@
 3. Household Objects 2: replace any leftover "Sir Bookears" on the page before the video with "Benny Bookears".
 4. Food Level 5: stop showing "Big Sky Adventure" — that name comes from a built-in fallback for level 5; use the level's own name ("Food with Benny") instead, everywhere a fallback name would show.
 5. Helpers: the word list already says "police officer"; check the on-screen word card and fix any remaining "policeman" text in the app. If it's baked into the video, it goes to the redo list.
-6. Clothing duplicate ("clothing 1" vs "clothing level 1"): left untouched for now; both stay visible until you say which to hide.
+6. Clothing duplicate: only "clothing 1" (Level 22) is on the kids' map now; the other copy is already unpublished. No change needed.
 7. Return the notes with a ✅ on each item fixed here and a "Google Flow" tag on items needing a new video.
+
+Note: Mom's numbers don't match the current map order, so every fix is matched by level name, not number.
 
 ## Needs Google Flow (not fixable here)
 Non-cartoon Benny redos (#1–10, 21–24), bad ears, "chair" not a chair, heart cut off, cow duck feet, lion pointing, Clothing #12 pointing/"hot", Foods #14 pointing, "sop" printed on the soap bar, Spanish-sounding audio, "grape" vs "grapes" spoken.
