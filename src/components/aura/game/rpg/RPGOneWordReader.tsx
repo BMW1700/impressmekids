@@ -543,7 +543,7 @@ export const RPGOneWordReader = ({ world, level, onBack, onComplete, overrideTex
             <ArrowLeft className="h-4 w-4 mr-1" /> Map
           </Button>
           <div className="text-base sm:text-lg font-extrabold text-slate-800 truncate">
-            {yubiCopy?.title ?? `${world.name} · Lv ${level.id}`}
+            {(isPreK && world.name) || yubiCopy?.title || `${world.name} · Lv ${level.id}`}
           </div>
           <div className="text-sm sm:text-base font-bold flex items-center gap-1 text-amber-700 bg-white/90 rounded-full px-3 py-1 shadow">
             <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
