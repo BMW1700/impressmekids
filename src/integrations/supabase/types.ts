@@ -5831,6 +5831,7 @@ export type Database = {
           redub_voice_id: string | null
           sort_order: number
           title: string
+          topic: string | null
           updated_at: string
           world_number: number
         }
@@ -5846,6 +5847,7 @@ export type Database = {
           redub_voice_id?: string | null
           sort_order?: number
           title: string
+          topic?: string | null
           updated_at?: string
           world_number: number
         }
@@ -5860,6 +5862,7 @@ export type Database = {
           redub_voice_id?: string | null
           sort_order?: number
           title?: string
+          topic?: string | null
           updated_at?: string
           world_number?: number
         }

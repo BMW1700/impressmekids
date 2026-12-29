@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { runAiEvaluation, makeIdempotencyKey } from "@/lib/aiEvaluationJobs";
 
@@ -10,8 +10,6 @@ import { RPGBattleArena } from "@/components/aura/game/rpg/RPGBattleArena";
 import { RPGWorldMap, type WorldProgress } from "@/components/aura/game/rpg/RPGWorldMap";
 import { RPGLevelSelect, type CampaignLevel } from "@/components/aura/game/rpg/RPGLevelSelect";
 import { YubiEpisodeWrapper } from "@/components/aura/game/rpg/YubiEpisodeWrapper";
-import { getPreKContent, isPreKWorldId } from "@/data/preKWordBanks";
-import { usePublishedPrekLevels } from "@/hooks/usePublishedPrekLevels";
 import { type BattleMode } from "@/components/aura/game/rpg/RPGBattleModeSelector";
 import { BookRescueCelebration } from "@/components/aura/game/BookRescueCelebration";
 import { campaignWorlds, type CampaignWorld } from "@/lib/campaignData";
@@ -124,6 +122,9 @@ const AuraPractice = () => {
   const [isRpgMode, setIsRpgMode] = useState(false);
   const [rpgView, setRpgView] = useState<'world_map' | 'level_select' | 'battle' | 'prek_reader'>('world_map');
   const preKStartTimeRef = useRef<number | null>(null);
+  // Counts opened Pre-K levels, so a slow save never pulls a child out of the next one.
+  const preKRunRef = useRef(0);
+  const queryClient = useQueryClient();
   const challengeCtx = useChallengeMatchers();
   const [selectedWorld, setSelectedWorld] = useState<CampaignWorld | null>(null);
   const [selectedLevel, setSelectedLevel] = useState<CampaignLevel | null>(null);
@@ -131,14 +132,6 @@ const AuraPractice = () => {
   const [rpgEnemyType, setRpgEnemyType] = useState<EnemyType>('minion');
   const [selectedBattleMode, setSelectedBattleMode] = useState<BattleMode>('classic');
   const [pendingBattle, setPendingBattle] = useState<null | { level: CampaignLevel; mode: BattleMode; enemy: EnemyType; primaryEnemy: string }>(null);
-  const isSelectedPreK = !!selectedWorld && (selectedWorld.mode === 'prek' || isPreKWorldId(selectedWorld.id));
-  const {
-    levelNums: publishedPrekLevelNums,
-    meta: publishedPrekLevelMeta,
-    loading: publishedPrekLevelsLoading,
-  } = usePublishedPrekLevels(
-    isSelectedPreK && selectedWorld ? selectedWorld.id : null,
-  );
   const [activeTab, setActiveTab] = useState<string>(searchParams.get('tab') || 'stories');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(searchParams.get('category'));
   
@@ -228,6 +221,61 @@ const AuraPractice = () => {
       setHasLoadedDefault(true);
     }
   }, [profile, hasLoadedDefault, isGameMode]);
+
+  // One Pre-K tile opens exactly one level; there is no world page in between.
+  const openPreKLevel = (world: CampaignWorld, levelNumber: number, title: string) => {
+    if (!user?.id) return;
+    const levelData = world.levels.find((l) => l.id === levelNumber);
+    if (!levelData) return;
+    const gradeMode = getGradeMode('prek');
+    preKRunRef.current += 1;
+    preKStartTimeRef.current = null;
+    setSelectedWorld(world);
+    setSelectedLevel({
+      id: levelNumber,
+      story: {
+        title,
+        description: '',
+        passage_text: '',
+        grade_level: 0,
+        category: 'adventure' as const,
+        word_count: 0,
+        reading_time_minutes: 1,
+        difficulty_level: 0,
+        cover_gradient: world.gradient,
+        target_phonemes: [] as string[],
+      },
+      enemies: levelData.enemies as CampaignLevel['enemies'],
+      isBossLevel: levelData.isBossLevel,
+      starsEarned: 0,
+      isCompleted: false,
+      isUnlocked: true,
+    });
+    setRpgView('prek_reader');
+    // Remember the start so the map can show "Try again" if it isn't finished.
+    supabase.from('prek_level_attempts').insert({
+      user_id: user.id,
+      grade_mode: gradeMode,
+      world_number: world.id,
+      level_number: levelNumber,
+    }).then(({ error }) => {
+      if (error) console.error('[PreK] attempt not recorded', error);
+      else queryClient.invalidateQueries({ queryKey: ['prek-level-attempts'] });
+    });
+  };
+
+  // The student dashboard shows the same map and hands the tapped level over here.
+  useEffect(() => {
+    const handoff = (location.state as { openPreKLevel?: { world: CampaignWorld; levelNumber: number; title: string } } | null)?.openPreKLevel;
+    if (!handoff || !user?.id) return;
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    setHasLoadedDefault(true);
+    setStoredTheme('prek');
+    setGameTheme('prek');
+    setIsRpgMode(true);
+    openPreKLevel(handoff.world, handoff.levelNumber, handoff.title);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state, user?.id]);
 
   const { data: activeScreening } = useActiveScreeningPassage(user?.id);
 
@@ -408,6 +456,7 @@ const AuraPractice = () => {
   if (isRpgMode && rpgView === 'prek_reader' && selectedWorld && selectedLevel && user?.id) {
     if (preKStartTimeRef.current === null) preKStartTimeRef.current = Date.now();
     const handlePreKComplete = async (preKStats: { wordsRead: number; correctWords: number; stars: number }) => {
+      const run = preKRunRef.current;
       const startedAt = preKStartTimeRef.current ?? Date.now();
       preKStartTimeRef.current = null;
       const durationSeconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
@@ -433,6 +482,7 @@ const AuraPractice = () => {
           wordsRead,
           correctWords,
         });
+        void queryClient.invalidateQueries({ queryKey: ['prek-level-completions'] });
 
         // 2) Legacy campaign_progress row — kept in sync so books_rescued /
         //    world_progress totals continue to power older UI + rewards.
@@ -467,7 +517,7 @@ const AuraPractice = () => {
           });
           const { error: sessionErr } = await supabase.from('reading_sessions').insert({
             student_id: user.id,
-            passage_text: `Pre-K · ${selectedWorld.name} · Level ${selectedLevel.id}`,
+            passage_text: `Pre-K · ${selectedLevel.story.title}`,
             words_read: wordsRead,
             duration_seconds: durationSeconds,
             wpm,
@@ -486,7 +536,7 @@ const AuraPractice = () => {
       } catch (e) {
         console.error('[PreK/complete] persist failed', e);
       }
-      setRpgView('level_select');
+      if (preKRunRef.current === run) setRpgView('world_map');
     };
     return (
       <div className="h-screen overflow-hidden flex flex-col bg-background" onClick={handlePageInteraction}>
@@ -495,7 +545,7 @@ const AuraPractice = () => {
           <YubiEpisodeWrapper
             world={selectedWorld}
             level={selectedLevel}
-            onBack={() => { preKStartTimeRef.current = null; setRpgView('level_select'); }}
+            onBack={() => { preKStartTimeRef.current = null; setRpgView('world_map'); }}
             onComplete={handlePreKComplete}
           />
         </main>
@@ -611,54 +661,8 @@ const AuraPractice = () => {
     const allCompletedStories = new Set(Object.values(worldProgressData).flat());
     const completedStories = completedStoriesInWorld;
     
-    const isPreKWorld = selectedWorld.mode === 'prek' || isPreKWorldId(selectedWorld.id);
-
-    // Generate levels from world's level data + curated stories (or Pre-K word banks)
-    // For Pre-K worlds, only show levels that are PUBLISHED in the Super Admin CMS.
-    const sourceLevels = isPreKWorld
-      ? (publishedPrekLevelsLoading || publishedPrekLevelNums.size === 0
-          ? selectedWorld.levels
-          : selectedWorld.levels.filter((l) => publishedPrekLevelNums.has(l.id)))
-      : selectedWorld.levels;
-
-    const levels: CampaignLevel[] = sourceLevels.map((levelData, idx) => {
+    const levels: CampaignLevel[] = selectedWorld.levels.map((levelData, idx) => {
       const isTutorial = selectedWorld.id === 0;
-
-      // Pre-K worlds: synthesize a lightweight story from word banks (no curated stories)
-      if (isPreKWorld) {
-        const content = getPreKContent(selectedWorld.id, levelData.id);
-        const items = content.kind === 'single' ? content.words : content.phrases;
-        const preview = items.slice(0, 3).join(' · ');
-        const cmsMeta = publishedPrekLevelMeta[levelData.id];
-        const title = cmsMeta?.title || `${selectedWorld.name} · Lesson ${levelData.id}`;
-        const story = {
-          title,
-          description: cmsMeta?.goal || preview,
-          passage_text: items.join(' '),
-          grade_level: 0,
-          category: 'adventure' as const,
-          word_count: cmsMeta?.wordCount || items.length,
-          reading_time_minutes: 1,
-          difficulty_level: 0,
-          cover_gradient: selectedWorld.gradient || 'from-pink-300 to-rose-400',
-          target_phonemes: [] as string[],
-        };
-        const dbStars = preKLevelStars.starsFor(selectedWorld.id, levelData.id);
-        const dbCompleted = preKLevelStars.isCompleted(selectedWorld.id, levelData.id);
-        const isCompleted = dbCompleted || completedStories.includes(title);
-        const isUnlocked = idx === 0 || completedStories.length >= idx || dbCompleted
-          || preKLevelStars.isCompleted(selectedWorld.id, levelData.id - 1);
-        return {
-          id: levelData.id,
-          story,
-          enemies: levelData.enemies as CampaignLevel['enemies'],
-          isBossLevel: levelData.isBossLevel,
-          starsEarned: dbStars > 0 ? dbStars : (isCompleted ? 2 : 0),
-          isCompleted,
-          isUnlocked,
-          isTutorial: false,
-        };
-      }
 
       const story = isTutorial
         ? {
@@ -698,19 +702,6 @@ const AuraPractice = () => {
       setSelectedLevel(level);
       setRpgStory(level.story);
       setSelectedBattleMode(battleMode);
-
-      // Pre-K worlds: skip the standard battle and go straight to the One-Word Reader
-      if (isPreKWorld) {
-        // Remember the start so the level map can show "Try again" if it isn't finished.
-        void supabase.from('prek_level_attempts').insert({
-          user_id: user.id,
-          grade_mode: currentGradeMode,
-          world_number: selectedWorld.id,
-          level_number: Number(level.id),
-        });
-        setRpgView('prek_reader');
-        return;
-      }
 
       // Set enemy type based on level
       const primaryEnemy = level.enemies[0];
@@ -881,6 +872,7 @@ const AuraPractice = () => {
           xp={campaignProgress?.total_xp_earned || 0}
           gradeMode={currentGradeMode}
           currentTheme={gameTheme}
+          onOpenPreKLevel={openPreKLevel}
           onSelectWorld={(world) => {
             setSelectedWorld(world);
             setRpgView('level_select');

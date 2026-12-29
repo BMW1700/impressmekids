@@ -7,6 +7,7 @@
 // upload writes the storage path to the corresponding *_video_url DB column.
 // Playback uses the same YubiVideoAdventure runner the kids see.
 
+import { preKLevelName } from "@/lib/preKLevelMap";
 import { useEffect, useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Upload, Trash2, Plus, ArrowUp, ArrowDown, Loader2, Save, Radio, CheckCircle2 } from "lucide-react";
@@ -183,6 +184,7 @@ const VideoSlot = ({
 
 const PreKLevelBuilder = () => {
   const { worldId, levelId } = useParams<{ worldId: string; levelId: string }>();
+  const [topic, setTopic] = useState<string | null>(null);
   const [level, setLevel] = useState<LevelRow | null>(null);
   const [words, setWords] = useState<WordRow[]>([]);
   const [health, setHealth] = useState<PreKLevelHealth | null>(null);
@@ -302,10 +304,12 @@ const PreKLevelBuilder = () => {
     if (!levelId) return;
     setLoading(true);
     const [{ data: l }, { data: ws }] = await Promise.all([
-      supabase.from("prek_levels").select("*").eq("id", levelId).maybeSingle(),
+      supabase.from("prek_levels").select("*, prek_worlds(topic)").eq("id", levelId).maybeSingle(),
       supabase.from("prek_level_words").select("*").eq("level_id", levelId).order("sort_order"),
     ]);
-    const levelRow = l as LevelRow | null;
+    const { prek_worlds: levelWorld, ...levelFields } = l ?? { prek_worlds: null };
+    const levelRow = l ? (levelFields as LevelRow) : null;
+    setTopic(levelWorld?.topic ?? null);
     const wordRows = sortPreKWords((ws ?? []) as WordRow[]);
     setLevel(levelRow);
     setWords(wordRows);
@@ -578,7 +582,7 @@ const PreKLevelBuilder = () => {
               <Link to={`/super-admin/prek/${worldId}`}><ArrowLeft className="h-4 w-4 mr-1" /> Levels</Link>
             </Button>
             <div>
-              <h1 className="text-2xl font-bold">{level.title}</h1>
+              <h1 className="text-2xl font-bold">{preKLevelName(topic, words, level.title)}</h1>
               <p className="text-sm text-muted-foreground">Level {level.level_number} · {level.goal}</p>
             </div>
           </div>

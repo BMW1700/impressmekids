@@ -38,3 +38,50 @@ export function buildPreKSections<T>(levels: T[]) {
   }
   return sections;
 }
+
+/** Student-map topics, in the order they appear on the map. */
+export const PREK_TOPICS = [
+  "Body Parts",
+  "Colors",
+  "Shapes",
+  "Animals",
+  "Food and Drinks",
+  "Clothing",
+  "Around the House",
+  "Community Helpers",
+  "Action Words",
+  "Weather and Nature",
+  "Vehicles",
+  "Feelings",
+] as const;
+
+export interface PreKWordRef { word: string; sort_order: number }
+
+const titleCase = (s: string) =>
+  s.trim().toLowerCase().replace(/(^|[\s-])(\S)/g, (_, gap: string, c: string) => gap + c.toUpperCase());
+
+/** "Mouth, Teeth, Tongue" in play order. */
+export function preKWordList(words: PreKWordRef[]): string {
+  return [...words]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((w) => titleCase(w.word ?? ""))
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** "Body Parts: Mouth, Teeth, Tongue". Without a topic or words, the stored title is used. */
+export function preKLevelName(topic: string | null | undefined, words: PreKWordRef[], storedTitle: string): string {
+  const list = preKWordList(words);
+  return topic && list ? `${topic}: ${list}` : storedTitle;
+}
+
+/** Groups topics together, part 1 then part 2; levels without a topic go last. */
+export function sortPreKLevels<T extends { topic?: string | null; worldNumber: number; levelNumber: number }>(levels: T[]): T[] {
+  const rank = (t?: string | null) => {
+    const i = (PREK_TOPICS as readonly string[]).indexOf(t ?? "");
+    return i === -1 ? PREK_TOPICS.length : i;
+  };
+  return [...levels].sort(
+    (a, b) => rank(a.topic) - rank(b.topic) || a.levelNumber - b.levelNumber || a.worldNumber - b.worldNumber,
+  );
+}

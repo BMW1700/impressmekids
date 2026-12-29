@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getCdnUrl } from "@/lib/cdn";
 import { IS_NATIVE_APP } from "@/lib/native/isNativeApp";
 import { resolveMediaAssetUrl } from "@/lib/native/mediaAssetUrl";
+import { preKLevelName } from "@/lib/preKLevelMap";
 import type { VideoLevel, VideoStep } from "@/data/preKAdventuresVideo";
 
 export const PREK_VIDEO_BUCKET = "prek-level-videos";
@@ -103,10 +104,10 @@ export interface PreKDbWordRow {
 export async function fetchPreKDbLevel(
   worldNumber: number,
   levelNumber: number,
-): Promise<{ level: PreKDbLevelRow; words: PreKDbWordRow[] } | null> {
+): Promise<{ level: PreKDbLevelRow; words: PreKDbWordRow[]; topic: string | null } | null> {
   const { data: world } = await supabase
     .from("prek_worlds")
-    .select("id")
+    .select("id, topic")
     .eq("world_number", worldNumber)
     .maybeSingle();
   if (!world) return null;
@@ -129,7 +130,7 @@ export async function fetchPreKDbLevel(
     .eq("level_id", level.id)
     .order("sort_order", { ascending: true });
 
-  return { level: level as PreKDbLevelRow, words: (words ?? []) as PreKDbWordRow[] };
+  return { level: level as PreKDbLevelRow, words: (words ?? []) as PreKDbWordRow[], topic: world.topic };
 }
 
 function trimOrUndef(n: number | null | undefined): number | undefined {
@@ -148,7 +149,7 @@ async function buildLevelEntry(
 ): Promise<CacheEntry> {
   const fetched = await fetchPreKDbLevel(worldNumber, levelNumber);
   if (!fetched) return { level: null, dbLevelId: null, expiresAt: Date.now() + CACHE_TTL_MS };
-  const { level, words } = fetched;
+  const { level, words, topic } = fetched;
 
   // Collect every storage path / URL up front, resolve them in parallel.
   const paths: (string | null)[] = [];
@@ -220,7 +221,7 @@ async function buildLevelEntry(
 
   const videoLevel: VideoLevel = {
     id: `db-w${worldNumber}-l${levelNumber}`,
-    goal: level.goal || level.title,
+    goal: level.goal || preKLevelName(topic, words, level.title),
     endingLine: level.ending_line || "",
     steps,
   };

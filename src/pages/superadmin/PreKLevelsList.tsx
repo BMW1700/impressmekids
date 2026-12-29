@@ -11,8 +11,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { preKLevelName, type PreKWordRef } from "@/lib/preKLevelMap";
 
-interface World { id: string; title: string; world_number: number; }
+interface World { id: string; title: string; world_number: number; topic?: string | null; }
 interface Level {
   id: string;
   world_id: string;
@@ -24,7 +25,7 @@ interface Level {
   is_published: boolean;
   opening_video_url: string | null;
   closing_video_url: string | null;
-  word_count?: number;
+  words: PreKWordRef[];
 }
 
 const PreKLevelsList = () => {
@@ -51,17 +52,20 @@ const PreKLevelsList = () => {
     if (!worldId) return;
     setLoading(true);
     const [{ data: w }, { data: ls }, { data: ws }] = await Promise.all([
-      supabase.from("prek_worlds").select("id, title, world_number").eq("id", worldId).maybeSingle(),
-      supabase.from("prek_levels").select("*, prek_level_words(count)").eq("world_id", worldId).order("level_number"),
+      supabase.from("prek_worlds").select("id, title, world_number, topic").eq("id", worldId).maybeSingle(),
+      supabase.from("prek_levels").select("*, prek_level_words(word, sort_order)").eq("world_id", worldId).order("level_number"),
       supabase.from("prek_worlds").select("id, title, world_number").order("world_number"),
     ]);
     setWorld(w as World | null);
-    setLevels((ls ?? []).map((l: any) => ({ ...l, word_count: l.prek_level_words?.[0]?.count ?? 0 })));
+    setLevels((ls ?? []).map((l) => ({ ...l, words: l.prek_level_words })));
     setAllWorlds((ws ?? []) as World[]);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, [worldId]);
+
+  /** The name students and teachers see on the map. */
+  const nameOf = (l: Level) => preKLevelName(world?.topic, l.words, l.title);
 
   const openNew = () => {
     setEditing(null);
@@ -117,7 +121,7 @@ const PreKLevelsList = () => {
   };
 
   const remove = async (l: Level) => {
-    if (!confirm(`Delete level "${l.title}"? This cannot be undone.`)) return;
+    if (!confirm(`Delete level "${nameOf(l)}"? This cannot be undone.`)) return;
     const { error } = await supabase.from("prek_levels").delete().eq("id", l.id);
     if (error) toast.error(error.message);
     else {
@@ -216,7 +220,8 @@ const PreKLevelsList = () => {
             {levels.map((l, idx) => {
               const hasOpen = !!l.opening_video_url;
               const hasClose = !!l.closing_video_url;
-              const ready = hasOpen && hasClose && (l.word_count ?? 0) > 0;
+              const wordCount = l.words.length;
+              const ready = hasOpen && hasClose && wordCount > 0;
               return (
                 <Card key={l.id}>
                   <CardHeader className="flex flex-row items-center justify-between gap-3 py-4">
@@ -246,11 +251,11 @@ const PreKLevelsList = () => {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs text-muted-foreground font-mono">L{l.level_number}</span>
-                          <CardTitle className="text-lg">{l.title}</CardTitle>
+                          <CardTitle className="text-lg">{nameOf(l)}</CardTitle>
                           <Badge variant={l.is_published ? "default" : "secondary"}>
                             {l.is_published ? "Published" : "Draft"}
                           </Badge>
-                          <Badge variant="outline">{l.word_count} word{l.word_count === 1 ? "" : "s"}</Badge>
+                          <Badge variant="outline">{wordCount} word{wordCount === 1 ? "" : "s"}</Badge>
                           {!ready && <Badge variant="destructive">Needs videos</Badge>}
                         </div>
                         {l.description && (
@@ -289,6 +294,11 @@ const PreKLevelsList = () => {
               <div>
                 <Label>Title</Label>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Help Benny Bookears Visit Grandma" />
+                {world?.topic && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    For your reference. Students see "{world.topic}:" followed by the level's words.
+                  </p>
+                )}
               </div>
               <div>
                 <Label>Description</Label>
@@ -313,7 +323,7 @@ const PreKLevelsList = () => {
         <Dialog open={moveDialogOpen} onOpenChange={setMoveDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Move "{moving?.title}" to another world</DialogTitle>
+              <DialogTitle>Move "{moving && nameOf(moving)}" to another world</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>

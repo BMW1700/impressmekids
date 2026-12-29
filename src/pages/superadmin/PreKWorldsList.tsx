@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { PREK_TOPICS } from "@/lib/preKLevelMap";
 
 interface World {
   id: string;
@@ -20,8 +21,11 @@ interface World {
   difficulty: string;
   sort_order: number;
   is_published: boolean;
+  topic: string | null;
   level_count?: number;
 }
+
+const NO_TOPIC = "none";
 
 const PreKWorldsList = () => {
   const [worlds, setWorlds] = useState<World[]>([]);
@@ -35,6 +39,7 @@ const PreKWorldsList = () => {
   const [description, setDescription] = useState("");
   const [difficulty, setDifficulty] = useState("easy");
   const [isPublished, setIsPublished] = useState(false);
+  const [topic, setTopic] = useState<string>(NO_TOPIC);
 
   const load = async () => {
     setLoading(true);
@@ -65,6 +70,7 @@ const PreKWorldsList = () => {
     setDescription("");
     setDifficulty("easy");
     setIsPublished(false);
+    setTopic(NO_TOPIC);
     setDialogOpen(true);
   };
 
@@ -75,6 +81,7 @@ const PreKWorldsList = () => {
     setDescription(w.description);
     setDifficulty(w.difficulty);
     setIsPublished(w.is_published);
+    setTopic(w.topic ?? NO_TOPIC);
     setDialogOpen(true);
   };
 
@@ -89,6 +96,7 @@ const PreKWorldsList = () => {
       description: description.trim(),
       difficulty,
       is_published: isPublished,
+      topic: topic === NO_TOPIC ? null : topic,
       sort_order: editing?.sort_order ?? worlds.length,
     };
     const op = editing
@@ -213,6 +221,7 @@ const PreKWorldsList = () => {
                         <Badge variant={w.is_published ? "default" : "secondary"}>
                           {w.is_published ? "Published" : "Draft"}
                         </Badge>
+                        {w.topic && w.topic.toLowerCase() !== w.title.toLowerCase() && <Badge variant="outline">{w.topic}</Badge>}
                         <Badge variant="outline">{w.difficulty}</Badge>
                         <Badge variant="outline">{w.level_count} level{w.level_count === 1 ? "" : "s"}</Badge>
                       </div>
@@ -258,6 +267,19 @@ const PreKWorldsList = () => {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div>
+                <Label htmlFor="world-topic">Topic</Label>
+                <Select value={topic} onValueChange={setTopic}>
+                  <SelectTrigger id="world-topic"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_TOPIC}>No topic</SelectItem>
+                    {PREK_TOPICS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Levels with the same topic sit together on the student map and start with this name.
+                </p>
               </div>
               <div>
                 <Label>Title</Label>

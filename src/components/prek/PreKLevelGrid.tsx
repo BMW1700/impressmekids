@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Check, RotateCcw, Play, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import { Check, RotateCcw, Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CampaignWorld } from "@/lib/campaignData";
-import { buildPreKSections, preKTileStatus, type PreKTileStatus } from "@/lib/preKLevelMap";
+import { buildPreKSections, preKLevelName, preKTileStatus, preKWordList, sortPreKLevels, type PreKTileStatus, type PreKWordRef } from "@/lib/preKLevelMap";
+import { prefetchPreKVideoLevel } from "@/lib/preKLevelFromDb";
 import { usePreKLevelStars } from "@/hooks/usePreKLevelStars";
 import type { GradeMode } from "@/lib/gameTheme";
 
@@ -12,10 +13,12 @@ interface Props {
   worlds: CampaignWorld[] | null;
   userId?: string;
   gradeMode?: string;
-  onOpen: (world: CampaignWorld) => void;
+  onOpen: (world: CampaignWorld, levelNumber: number, title: string) => void;
 }
 
-interface Tile { world: CampaignWorld; levelNumber: number; title: string; goal: string }
+interface Tile { world: CampaignWorld; worldNumber: number; levelNumber: number; topic: string | null; words: string; title: string }
+
+interface LevelMeta { title: string; topic: string | null; words: PreKWordRef[] }
 
 const tileClass: Record<PreKTileStatus, string> = {
   passed: "prek-tile prek-tile--passed",
@@ -25,18 +28,24 @@ const tileClass: Record<PreKTileStatus, string> = {
 
 export function PreKLevelGrid({ worlds, userId, gradeMode = "k5", onOpen }: Props) {
   const [sectionIdx, setSectionIdx] = useState(0);
-  const [hovered, setHovered] = useState<number | null>(null);
   const stars = usePreKLevelStars(userId, gradeMode as GradeMode);
 
-  const { data: meta } = useQuery({
+  const { data: meta, isPending: metaPending } = useQuery({
     queryKey: ["prek-map-level-meta"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("prek_levels")
-        .select("level_number, title, goal, prek_worlds!inner(world_number)")
+        .select("level_number, title, prek_worlds!inner(world_number, topic), prek_level_words(word, sort_order)")
         .eq("is_published", true);
-      const m = new Map<string, { title: string; goal: string }>();
-      for (const r of (data ?? []) as any[]) m.set(`${r.prek_worlds.world_number}:${r.level_number}`, { title: r.title, goal: r.goal ?? "" });
+      if (error) throw error;
+      const m = new Map<string, LevelMeta>();
+      for (const r of data ?? []) {
+        m.set(`${r.prek_worlds.world_number}:${r.level_number}`, {
+          title: r.title,
+          topic: r.prek_worlds.topic,
+          words: r.prek_level_words,
+        });
+      }
       return m;
     },
     staleTime: 60_000,
@@ -61,10 +70,19 @@ export function PreKLevelGrid({ worlds, userId, gradeMode = "k5", onOpen }: Prop
     for (const w of worlds ?? []) {
       for (const lv of w.levels ?? []) {
         const m = meta?.get(`${w.id}:${lv.id}`);
-        out.push({ world: w, levelNumber: lv.id, title: m?.title || w.name, goal: m?.goal || w.description });
+        const topic = m?.topic ?? null;
+        const words = m?.words ?? [];
+        out.push({
+          world: w,
+          worldNumber: w.id,
+          levelNumber: lv.id,
+          topic,
+          words: preKWordList(words),
+          title: preKLevelName(topic, words, m?.title || w.name),
+        });
       }
     }
-    return out;
+    return sortPreKLevels(out);
   }, [worlds, meta]);
 
   const sections = useMemo(() => buildPreKSections(tiles), [tiles]);
@@ -76,7 +94,8 @@ export function PreKLevelGrid({ worlds, userId, gradeMode = "k5", onOpen }: Prop
   const passedCount = section ? section.levels.filter((t) => statusOf(t) === "passed").length : 0;
   const total = section?.levels.length ?? 0;
 
-  if (worlds === null) {
+  // Wait for topics too, so the map never flashes in a different order.
+  if (worlds === null || metaPending) {
     return <div className="prek-map-panel p-10 text-center text-primary-foreground/80">Loading levels…</div>;
   }
 
@@ -97,7 +116,7 @@ export function PreKLevelGrid({ worlds, userId, gradeMode = "k5", onOpen }: Prop
       )}
 
       <div className="prek-map-panel p-4 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-5">
+        <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center gap-4 mb-5">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <div className="prek-map-badge h-12 w-12 rounded-2xl flex items-center justify-center shrink-0">
               <Sparkles className="h-6 w-6" />
@@ -111,7 +130,7 @@ export function PreKLevelGrid({ worlds, userId, gradeMode = "k5", onOpen }: Prop
               </p>
             </div>
           </div>
-          <div className="prek-map-progress rounded-2xl px-4 py-2 sm:w-56">
+          <div className="prek-map-progress rounded-2xl px-4 py-2 sm:w-56 lg:w-full xl:w-56">
             <div className="flex justify-between text-xs text-primary-foreground/80 mb-1">
               <span>Section progress</span><span>{passedCount} / {total}</span>
             </div>
@@ -129,52 +148,37 @@ export function PreKLevelGrid({ worlds, userId, gradeMode = "k5", onOpen }: Prop
         {total === 0 ? (
           <p className="text-center text-primary-foreground/80 py-10">New levels are coming soon!</p>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:gap-4">
             {section!.levels.map((t, i) => {
               const n = section!.firstNumber + i;
               const status = statusOf(t);
+              const named = !!t.topic && !!t.words;
+              const warm = () => prefetchPreKVideoLevel(t.worldNumber, t.levelNumber);
               return (
-                <div key={`${t.world.id}:${t.levelNumber}`} className="relative">
-                  <motion.button
-                    type="button"
-                    onClick={() => onOpen(t.world)}
-                    onMouseEnter={() => setHovered(n)}
-                    onMouseLeave={() => setHovered((h) => (h === n ? null : h))}
-                    onFocus={() => setHovered(n)}
-                    onBlur={() => setHovered(null)}
-                    whileHover={{ y: -3 }}
-                    whileTap={{ scale: 0.97 }}
-                    transition={{ duration: 0.25 }}
-                    aria-label={`Level ${n}: ${t.title}${status === "passed" ? ", passed" : status === "retry" ? ", try again" : ""}`}
-                    className={`${tileClass[status]} w-full aspect-[16/10] rounded-2xl flex flex-col items-center justify-center`}
-                  >
-                    <span className="text-xs sm:text-sm font-semibold opacity-90">Level</span>
-                    <span className="text-3xl sm:text-4xl font-extrabold leading-none">{n}</span>
-                    {status === "passed" && (
-                      <span className="prek-tile-badge prek-tile-badge--passed"><Check className="h-4 w-4" strokeWidth={3} /></span>
-                    )}
-                    {status === "retry" && (
-                      <span className="prek-tile-badge prek-tile-badge--retry"><RotateCcw className="h-3.5 w-3.5" strokeWidth={3} /></span>
-                    )}
-                  </motion.button>
-                  <AnimatePresence>
-                    {hovered === n && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 4 }}
-                        transition={{ duration: 0.2 }}
-                        className="hidden md:block absolute left-1/2 top-[85%] z-20 w-60 -translate-x-1/4 rounded-2xl bg-card text-card-foreground shadow-xl p-3 pointer-events-none"
-                      >
-                        <p className="font-bold text-sm lowercase first-letter:uppercase">Level {n} — {t.title}</p>
-                        {t.goal && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.goal}</p>}
-                        <p className="text-xs font-semibold text-primary mt-1.5 flex items-center gap-1">
-                          <Play className="h-3 w-3 fill-current" /> {status === "retry" ? "Try again!" : status === "passed" ? "Play again" : "Tap to open"}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <motion.button
+                  key={`${t.worldNumber}:${t.levelNumber}`}
+                  type="button"
+                  onClick={() => onOpen(t.world, t.levelNumber, t.title)}
+                  onPointerDown={warm}
+                  onMouseEnter={warm}
+                  onFocus={warm}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.25 }}
+                  aria-label={`Level ${n}: ${t.title}${status === "passed" ? ", passed" : status === "retry" ? ", try again" : ""}`}
+                  className={`${tileClass[status]} w-full min-h-[8.5rem] rounded-2xl px-2.5 py-3 flex flex-col items-center justify-start text-center`}
+                >
+                  <span className="text-xs font-semibold opacity-90">Level</span>
+                  <span className="text-3xl font-extrabold leading-none">{n}</span>
+                  <span className="mt-2 text-sm font-bold leading-tight">{named ? t.topic : t.title}</span>
+                  {named && <span className="mt-1 text-xs font-medium leading-snug">{t.words}</span>}
+                  {status === "passed" && (
+                    <span className="prek-tile-badge prek-tile-badge--passed"><Check className="h-4 w-4" strokeWidth={3} /></span>
+                  )}
+                  {status === "retry" && (
+                    <span className="prek-tile-badge prek-tile-badge--retry"><RotateCcw className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                  )}
+                </motion.button>
               );
             })}
           </div>

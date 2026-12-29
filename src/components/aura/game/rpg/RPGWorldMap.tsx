@@ -53,6 +53,8 @@ interface RPGWorldMapProps {
   worldProgress: WorldProgress[];
   totalBooksRescued: number;
   onSelectWorld: (world: CampaignWorld) => void;
+  /** Pre-K tiles open one level directly; students never see a world page. */
+  onOpenPreKLevel: (world: CampaignWorld, levelNumber: number, title: string) => void;
   onBack: () => void;
   onStartBossRush?: () => void;
   onSwitchMode?: (theme: GameTheme) => void;
@@ -221,6 +223,7 @@ export const RPGWorldMap = ({
   worldProgress,
   totalBooksRescued,
   onSelectWorld,
+  onOpenPreKLevel,
   onBack,
   onStartBossRush,
   onSwitchMode,
@@ -623,7 +626,7 @@ export const RPGWorldMap = ({
             worlds={publishedPrekWorlds}
             userId={studentId}
             gradeMode={gradeMode}
-            onOpen={onSelectWorld}
+            onOpen={onOpenPreKLevel}
           />
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
