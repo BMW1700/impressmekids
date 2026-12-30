@@ -10,9 +10,10 @@ import { RPGQuestStatusChip } from "@/components/aura/game/rpg/v2/RPGQuestStatus
 interface GameHeaderProps {
   children?: ReactNode;
   studentId?: string;
+  onLogoClick?: () => void;
 }
 
-export const GameHeader = ({ children, studentId }: GameHeaderProps) => {
+export const GameHeader = ({ children, studentId, onLogoClick }: GameHeaderProps) => {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -25,13 +26,16 @@ export const GameHeader = ({ children, studentId }: GameHeaderProps) => {
     <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-background/80 backdrop-blur-xl">
       <div className="container flex h-14 items-center justify-between px-4">
         <div className="flex items-center gap-3">
-          <Link to="/game/dashboard" className="flex items-center gap-2">
+          {onLogoClick ? <button type="button" onClick={onLogoClick} aria-label="Back to levels" className="flex items-center gap-2">
+            <Gamepad2 className="w-6 h-6 text-yellow-400" />
+            <span className="font-bold text-lg"><span className="text-foreground">Yubi</span><span className="text-yellow-400">Learn</span></span>
+          </button> : <Link to="/game/dashboard" className="flex items-center gap-2">
             <Gamepad2 className="w-6 h-6 text-yellow-400" />
             <span className="font-bold text-lg">
               <span className="text-foreground">Yubi</span>
               <span className="text-yellow-400">Learn</span>
             </span>
-          </Link>
+          </Link>}
         </div>
 
         <div className="flex items-center gap-2">

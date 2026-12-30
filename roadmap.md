@@ -1,5 +1,11 @@
 # Mobile media update
 
+# Pre-K level return
+- [x] Keep every level exit and header logo on the Pre-K level grid.
+- [x] Return after saving completion without waiting for secondary stats.
+- [x] Verify start-screen exit, playback exit, logo, and completion in the running app (writes stubbed; desktop/iPad/phone exit checks passed).
+- [ ] Verify school-dashboard handoff with a school-enabled account — blocked: requester's account is directed to school setup.
+
 # RPG educator demo
 
 - [x] Stabilize Reading Journey tab switching and scrolling.

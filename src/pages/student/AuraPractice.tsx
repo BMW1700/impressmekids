@@ -61,6 +61,7 @@ import { awardVillageProgress } from "@/hooks/useVillage";
 import { usePreKLevelStars, recordPreKLevelCompletion } from "@/hooks/usePreKLevelStars";
 import { updateStudentReadingStats } from "@/lib/updateStudentReadingStats";
 import { useChallengeMatchers } from "@/contexts/ChallengeContext";
+import { returnPreKAfterSave } from "@/lib/preKLevelReturn";
 
 
 // Helper component to get student's classroom and show leaderboard
@@ -473,16 +474,21 @@ const AuraPractice = () => {
       });
       try {
         // 1) Per-level completion — the new source of truth for stars/checkmarks.
-        await recordPreKLevelCompletion({
-          userId: user.id,
-          gradeMode: currentGradeMode,
-          worldNumber: selectedWorld.id,
-          levelNumber: Number(selectedLevel.id),
-          stars: Math.max(1, preKStats.stars || 1),
-          wordsRead,
-          correctWords,
+        await returnPreKAfterSave(async () => {
+          await recordPreKLevelCompletion({
+            userId: user.id,
+            gradeMode: currentGradeMode,
+            worldNumber: selectedWorld.id,
+            levelNumber: Number(selectedLevel.id),
+            stars: Math.max(1, preKStats.stars || 1),
+            wordsRead,
+            correctWords,
+          });
+          void queryClient.invalidateQueries({ queryKey: ['prek-level-completions'] });
+        }, () => {
+          // Return after the checkmark save, not after all the secondary rewards/stats.
+          if (preKRunRef.current === run) setRpgView('world_map');
         });
-        void queryClient.invalidateQueries({ queryKey: ['prek-level-completions'] });
 
         // 2) Legacy campaign_progress row — kept in sync so books_rescued /
         //    world_progress totals continue to power older UI + rewards.
@@ -536,11 +542,10 @@ const AuraPractice = () => {
       } catch (e) {
         console.error('[PreK/complete] persist failed', e);
       }
-      if (preKRunRef.current === run) setRpgView('world_map');
     };
     return (
       <div className="h-screen overflow-hidden flex flex-col bg-background" onClick={handlePageInteraction}>
-        {isGameMode ? <GameHeader studentId={user?.id} /> : <Header />}
+        <GameHeader studentId={user?.id} onLogoClick={() => { preKStartTimeRef.current = null; setRpgView('world_map'); }} />
         <main className="flex-1 min-h-0 container mx-auto px-3 py-3 sm:px-4 sm:py-4">
           <YubiEpisodeWrapper
             world={selectedWorld}

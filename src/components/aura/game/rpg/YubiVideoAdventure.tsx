@@ -421,7 +421,7 @@ export const YubiVideoAdventure = ({ world, level, onBack, onComplete, overrideL
     // Already loaded on the other slot? just trigger the fade path.
     slotStepIndexRef.current[incoming] = nextStepIndex;
     incomingSlotRef.current = incoming;
-    setSlotSrc((s) => ({ ...s, [incoming]: nextSrc }));
+    setSlotSrc((s) => s[incoming] === nextSrc ? s : ({ ...s, [incoming]: nextSrc }));
     // The incoming <video> will mount/remount on the next render due to the
     // new src+key; onPlaying for that slot finishes the crossfade.
   }, [slotSrc, playSlot, trimForStep]);
@@ -891,6 +891,14 @@ export const YubiVideoAdventure = ({ world, level, onBack, onComplete, overrideL
       )}
 
       {/* ── Tap-to-begin gate (satisfies iOS autoplay user-gesture) ────── */}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={handleBack}
+        className="absolute left-3 top-3 z-[60] bg-white/95 text-slate-800 hover:bg-white sm:left-4 sm:top-4"
+      >
+        <ArrowLeft className="h-4 w-4 mr-1" /> Levels
+      </Button>
       {phase === "tap-to-begin" && (
         <button
           onClick={handleBegin}
@@ -925,14 +933,7 @@ export const YubiVideoAdventure = ({ world, level, onBack, onComplete, overrideL
         <div className="relative z-30 flex h-full min-h-0 flex-col gap-2 p-3 sm:gap-3 sm:p-4">
           {/* Header */}
           <div className="flex items-center justify-between gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleBack}
-              className="bg-white/80 text-slate-800 hover:bg-white"
-            >
-              <ArrowLeft className="h-4 w-4 mr-1" /> Map
-            </Button>
+            <div className="w-[84px] shrink-0" />
             <div className="truncate rounded-full bg-white/95 px-4 py-1.5 text-sm sm:text-base font-extrabold text-slate-800 shadow">
               {adventure.goal}
             </div>
@@ -1046,7 +1047,7 @@ export const YubiVideoAdventure = ({ world, level, onBack, onComplete, overrideL
                 initial={{ scale: 0.7, opacity: 0, y: 20 }}
                 animate={{ scale: [0.7, 1.1, 1], opacity: 1, y: 0 }}
                 exit={{ scale: 0.9, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 240, damping: 18 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
                 className="relative mx-auto w-full max-w-md rounded-2xl border-4 border-amber-300 bg-white px-6 py-3 text-center shadow-2xl"
               >
                 <div className="text-5xl sm:text-6xl font-black lowercase tracking-wide text-slate-900">

@@ -311,7 +311,7 @@ export const YubiAdventure = ({ world, level, onBack, onComplete }: Props) => {
         {/* ── Header ────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-slate-800 hover:bg-white/60">
-            <ArrowLeft className="h-4 w-4 mr-1" /> Map
+            <ArrowLeft className="h-4 w-4 mr-1" /> Levels
           </Button>
           <div className="truncate rounded-full bg-white/95 px-4 py-1.5 text-sm sm:text-base font-extrabold text-slate-800 shadow">
             {adventure.goal}
